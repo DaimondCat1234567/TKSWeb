@@ -1,0 +1,2928 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TKS - Tigran Krapivin System</title>
+    <style>
+        :root {
+            --primary-color: #007aff;
+            --bg-glass: rgba(255, 255, 255, 0.15);
+            --bg-glass-dark: rgba(20, 20, 20, 0.6);
+            --border-glass: rgba(255, 255, 255, 0.25);
+            --text-color: #ffffff;
+            --bg-color: #000000;
+            --window-bg: rgba(25, 25, 25, 0.75);
+            --font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            --radius-window: 16px;
+            --radius-ui: 10px;
+        }
+
+        [data-theme="light"] {
+            --text-color: #000000;
+            --bg-color: #ffffff;
+            --window-bg: rgba(255, 255, 255, 0.85);
+            --bg-glass-dark: rgba(240, 240, 240, 0.8);
+            --border-glass: rgba(0, 0, 0, 0.15);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            user-select: none;
+        }
+
+        body, html {
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            font-family: var(--font-family);
+            color: var(--text-color);
+            background: url('https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?q=80&w=1920') no-repeat center center/cover;
+            transition: background 0.5s ease, color 0.3s ease;
+        }
+
+        /* Рабочий стол */
+        #desktop {
+            width: 100%;
+            height: calc(100% - 50px);
+            position: relative;
+            padding: 20px;
+            display: grid;
+            grid-template-columns: repeat(auto-fill, 100px);
+            grid-auto-rows: 110px;
+            gap: 10px;
+            align-content: start;
+        }
+
+        .desktop-item {
+            width: 100px;
+            height: 110px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            cursor: pointer;
+            border-radius: var(--radius-ui);
+            transition: background 0.2s;
+            border: 1px solid transparent;
+            position: relative;
+        }
+
+        .desktop-item:hover {
+            background: rgba(255, 255, 255, 0.15);
+            border-color: var(--border-glass);
+        }
+
+        .desktop-item.selected {
+            background: rgba(0, 122, 255, 0.3);
+            border-color: var(--primary-color);
+        }
+
+        .desktop-item img, .desktop-item .icon-placeholder {
+            width: 45px;
+            height: 45px;
+            margin-bottom: 5px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+            pointer-events: none;
+        }
+
+        .desktop-item span {
+            font-size: 12px;
+            text-shadow: 0 2px 4px rgba(0,0,0,0.8);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            width: 100%;
+            padding: 0 5px;
+            pointer-events: none;
+        }
+
+        .desktop-item input.rename-input {
+            font-size: 12px;
+            background: rgba(255,255,255,0.9);
+            color: #000;
+            border: 1px solid var(--primary-color);
+            border-radius: 4px;
+            padding: 2px 4px;
+            text-align: center;
+            width: 90%;
+            pointer-events: auto;
+        }
+
+        /* Виджеты */
+        .widget {
+            position: absolute;
+            background: var(--bg-glass-dark);
+            backdrop-filter: blur(25px);
+            border: 1px solid var(--border-glass);
+            border-radius: var(--radius-window);
+            padding: 15px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+            cursor: move;
+            min-width: 150px;
+            min-height: 100px;
+            resize: both;
+            overflow: auto;
+        }
+
+        .widget-clock {
+            font-size: 32px;
+            font-weight: 300;
+            text-align: center;
+        }
+
+        .widget-calendar {
+            width: 250px;
+        }
+
+        .widget-battery {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 18px;
+        }
+
+        /* Контекстное меню */
+        #context-menu {
+            position: absolute;
+            background: var(--bg-glass-dark);
+            backdrop-filter: blur(25px);
+            border: 1px solid var(--border-glass);
+            border-radius: 12px;
+            padding: 8px;
+            display: none;
+            z-index: 10000;
+            min-width: 200px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+        }
+
+        .context-item {
+            padding: 10px 15px;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: background 0.2s;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .context-item:hover {
+            background: rgba(255,255,255,0.15);
+        }
+
+        /* Панель задач */
+        #taskbar {
+            position: absolute;
+            bottom: 10px;
+            left: 50%;
+            transform: translateX(-50%);
+            height: 52px;
+            background: var(--bg-glass-dark);
+            backdrop-filter: blur(25px);
+            -webkit-backdrop-filter: blur(25px);
+            border: 1px solid var(--border-glass);
+            border-radius: 20px;
+            display: flex;
+            align-items: center;
+            padding: 0 15px;
+            gap: 10px;
+            z-index: 9999;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+            transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        #taskbar.left-dock {
+            bottom: auto;
+            left: 10px;
+            top: 50%;
+            transform: translateY(-50%);
+            flex-direction: column;
+            height: auto;
+            width: 52px;
+            padding: 15px 0;
+        }
+
+        .taskbar-btn {
+            width: 40px;
+            height: 40px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.2s;
+            font-size: 22px;
+            position: relative;
+        }
+
+        .taskbar-btn:hover {
+            background: rgba(255,255,255,0.2);
+            transform: scale(1.1);
+        }
+
+        .taskbar-btn.active::after {
+            content: '';
+            position: absolute;
+            bottom: 2px;
+            width: 4px;
+            height: 4px;
+            background: var(--primary-color);
+            border-radius: 50%;
+        }
+
+        #taskbar.left-dock .taskbar-btn.active::after {
+            bottom: auto;
+            right: 2px;
+            top: 50%;
+            transform: translateY(-50%);
+        }
+
+        #sys-clock {
+            padding: 0 10px;
+            font-size: 12px;
+            text-align: center;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            cursor: pointer;
+        }
+
+        #taskbar.left-dock #sys-clock {
+            writing-mode: vertical-rl;
+            text-orientation: mixed;
+            padding: 10px 0;
+        }
+
+        /* Оконный интерфейс */
+        .window {
+            position: absolute;
+            width: 640px;
+            height: 480px;
+            background: var(--window-bg);
+            backdrop-filter: blur(30px);
+            -webkit-backdrop-filter: blur(30px);
+            border: 1px solid var(--border-glass);
+            border-radius: var(--radius-window);
+            box-shadow: 0 20px 50px rgba(0,0,0,0.6);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            min-width: 300px;
+            min-height: 200px;
+            opacity: 0;
+            transform: scale(0.9) translateY(20px);
+            transition: opacity 0.2s cubic-bezier(0.16, 1, 0.3, 1), transform 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+            pointer-events: none;
+            z-index: 100;
+        }
+
+        .window.open {
+            opacity: 1;
+            transform: scale(1) translateY(0);
+            pointer-events: auto;
+        }
+
+        .window.maximized {
+            width: 100% !important;
+            height: calc(100% - 70px) !important;
+            top: 0 !important;
+            left: 0 !important;
+            border-radius: 0;
+        }
+
+        .window.minimized {
+            opacity: 0;
+            transform: scale(0.7) translateY(200px);
+            pointer-events: none;
+        }
+
+        .window-header {
+            height: 42px;
+            background: rgba(0,0,0,0.1);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 15px;
+            cursor: move;
+            border-bottom: 1px solid rgba(255,255,255,0.05);
+        }
+
+        .window-title {
+            font-size: 13px;
+            font-weight: 500;
+            letter-spacing: 0.3px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .window-controls {
+            display: flex;
+            gap: 8px;
+        }
+
+        /* Стили кнопок окна - macOS */
+        .win-ctrl {
+            width: 13px;
+            height: 13px;
+            border-radius: 50%;
+            border: none;
+            cursor: pointer;
+            position: relative;
+        }
+
+        .win-ctrl.macos.win-close { background: #ff5f56; }
+        .win-ctrl.macos.win-min { background: #ffbd2e; }
+        .win-ctrl.macos.win-max { background: #27c93f; }
+
+        /* Стили кнопок окна - Windows */
+        .win-ctrl.windows {
+            width: 30px;
+            height: 30px;
+            border-radius: 0;
+            background: transparent;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 10px;
+            color: var(--text-color);
+        }
+
+        .win-ctrl.windows:hover {
+            background: rgba(255,255,255,0.1);
+        }
+
+        .win-ctrl.windows.win-close:hover {
+            background: #e81123;
+            color: white;
+        }
+
+        /* Стили кнопок окна - KDE Plasma */
+        .win-ctrl.kde {
+            width: 24px;
+            height: 24px;
+            border-radius: 4px;
+            background: rgba(255,255,255,0.1);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 12px;
+        }
+
+        .win-ctrl.kde:hover {
+            background: rgba(255,255,255,0.2);
+        }
+
+        .window-content {
+            flex: 1;
+            overflow: auto;
+            position: relative;
+            color: var(--text-color);
+        }
+
+        /* Ресайзеры для окон */
+        .resizer {
+            position: absolute;
+            background: transparent;
+            z-index: 999;
+        }
+        .resizer.top { top: 0; left: 0; right: 0; height: 5px; cursor: n-resize; }
+        .resizer.bottom { bottom: 0; left: 0; right: 0; height: 5px; cursor: s-resize; }
+        .resizer.left { left: 0; top: 0; bottom: 0; width: 5px; cursor: w-resize; }
+        .resizer.right { right: 0; top: 0; bottom: 0; width: 5px; cursor: e-resize; }
+        .resizer.tl { top: 0; left: 0; width: 10px; height: 10px; cursor: nw-resize; }
+        .resizer.tr { top: 0; right: 0; width: 10px; height: 10px; cursor: ne-resize; }
+        .resizer.bl { bottom: 0; left: 0; width: 10px; height: 10px; cursor: sw-resize; }
+        .resizer.br { bottom: 0; right: 0; width: 10px; height: 10px; cursor: se-resize; }
+
+        /* Меню Пуск */
+        #start-menu {
+            position: absolute;
+            bottom: 70px;
+            left: 50%;
+            transform: translateX(-50%) translateY(30px);
+            width: 680px;
+            height: 520px;
+            background: var(--bg-glass-dark);
+            backdrop-filter: blur(35px);
+            -webkit-backdrop-filter: blur(35px);
+            border: 1px solid var(--border-glass);
+            border-radius: 24px;
+            box-shadow: 0 25px 60px rgba(0,0,0,0.7);
+            opacity: 0;
+            pointer-events: none;
+            transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+            z-index: 9998;
+            display: flex;
+            flex-direction: column;
+            padding: 25px;
+            gap: 20px;
+        }
+
+        #start-menu.open {
+            opacity: 1;
+            transform: translateX(-50%) translateY(0);
+            pointer-events: auto;
+        }
+
+        #start-search {
+            width: 100%;
+            padding: 12px 16px;
+            background: rgba(255,255,255,0.1);
+            border: 1px solid rgba(255,255,255,0.1);
+            border-radius: 12px;
+            color: var(--text-color);
+            font-size: 14px;
+            outline: none;
+            transition: background 0.2s;
+        }
+
+        #start-search:focus {
+            background: rgba(255,255,255,0.15);
+            border-color: var(--primary-color);
+        }
+
+        .start-tabs {
+            display: flex;
+            gap: 10px;
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+            padding-bottom: 10px;
+        }
+
+        .start-tab {
+            padding: 8px 16px;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+
+        .start-tab.active {
+            background: rgba(255,255,255,0.15);
+        }
+
+        .start-container {
+            display: flex;
+            flex: 1;
+            gap: 20px;
+            overflow: hidden;
+        }
+
+        .start-apps-list {
+            flex: 1;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+            padding-right: 5px;
+        }
+
+        .start-app-item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 10px;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+
+        .start-app-item:hover {
+            background: rgba(255,255,255,0.1);
+        }
+
+        .start-widgets-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 15px;
+            overflow-y: auto;
+        }
+
+        .widget-preview {
+            background: rgba(255,255,255,0.06);
+            border: 1px solid rgba(255,255,255,0.05);
+            border-radius: 14px;
+            padding: 15px;
+            cursor: grab;
+            transition: all 0.2s;
+            text-align: center;
+        }
+
+        .widget-preview:hover {
+            background: rgba(255,255,255,0.12);
+            transform: translateY(-2px);
+        }
+
+        /* Стиль Проводника */
+        .explorer-layout {
+            display: flex;
+            height: 100%;
+        }
+
+        .sidebar {
+            width: 180px;
+            background: rgba(0,0,0,0.15);
+            border-right: 1px solid rgba(255,255,255,0.05);
+            padding: 15px 10px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .sidebar-item {
+            padding: 8px 12px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 13px;
+            transition: background 0.2s;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .sidebar-item:hover, .sidebar-item.active {
+            background: rgba(255,255,255,0.1);
+        }
+
+        .exp-content {
+            flex: 1;
+            padding: 20px;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 15px;
+            align-content: flex-start;
+        }
+
+        /* Параметры / Системная инфо */
+        .settings-layout {
+            display: flex;
+            height: 100%;
+        }
+
+        .settings-content {
+            flex: 1;
+            padding: 25px;
+            overflow-y: auto;
+        }
+
+        .settings-section {
+            background: rgba(255,255,255,0.05);
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 20px;
+            border: 1px solid rgba(255,255,255,0.05);
+        }
+
+        .settings-section h3 {
+            margin-bottom: 15px;
+            font-weight: 600;
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+            padding-bottom: 8px;
+        }
+
+        .setting-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 12px 0;
+            border-bottom: 1px solid rgba(255,255,255,0.05);
+        }
+
+        .setting-item:last-child {
+            border-bottom: none;
+        }
+
+        /* Блокнот */
+        .notepad-menu {
+            height: 35px;
+            background: rgba(0,0,0,0.2);
+            display: flex;
+            align-items: center;
+            padding: 0 10px;
+            gap: 15px;
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+            font-size: 13px;
+        }
+
+        .menu-item {
+            cursor: pointer;
+            padding: 5px 10px;
+            border-radius: 5px;
+            transition: background 0.2s;
+            position: relative;
+        }
+
+        .menu-item:hover {
+            background: rgba(255,255,255,0.1);
+        }
+
+        .dropdown-menu {
+            position: absolute;
+            top: 100%;
+            left: 0;
+            background: var(--bg-glass-dark);
+            backdrop-filter: blur(25px);
+            border: 1px solid var(--border-glass);
+            border-radius: 8px;
+            padding: 5px;
+            display: none;
+            min-width: 150px;
+            z-index: 1000;
+            margin-top: 5px;
+        }
+
+        .dropdown-menu.show {
+            display: block;
+        }
+
+        .dropdown-item {
+            padding: 8px 12px;
+            border-radius: 5px;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+
+        .dropdown-item:hover {
+            background: rgba(255,255,255,0.15);
+        }
+
+        .notepad-txt {
+            width: 100%;
+            height: 100%;
+            background: transparent;
+            border: none;
+            resize: none;
+            color: var(--text-color);
+            padding: 15px;
+            font-family: monospace;
+            font-size: 14px;
+            outline: none;
+        }
+
+        /* Paint */
+        .paint-wrap {
+            display: flex;
+            flex-direction: column;
+            height: 100%;
+        }
+
+        .paint-menu {
+            height: 35px;
+            background: rgba(0,0,0,0.2);
+            display: flex;
+            align-items: center;
+            padding: 0 10px;
+            gap: 15px;
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+            font-size: 13px;
+        }
+
+        .paint-tabs {
+            height: 35px;
+            background: rgba(0,0,0,0.15);
+            display: flex;
+            align-items: center;
+            padding: 0 10px;
+            gap: 5px;
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+            overflow-x: auto;
+        }
+
+        .paint-tab {
+            padding: 6px 12px;
+            border-radius: 6px;
+            cursor: pointer;
+            background: rgba(255,255,255,0.05);
+            transition: background 0.2s;
+            white-space: nowrap;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .paint-tab.active {
+            background: rgba(255,255,255,0.15);
+        }
+
+        .paint-tab-close {
+            cursor: pointer;
+            opacity: 0.6;
+        }
+
+        .paint-tab-close:hover {
+            opacity: 1;
+        }
+
+        .paint-toolbar {
+            height: 50px;
+            background: rgba(0,0,0,0.2);
+            display: flex;
+            align-items: center;
+            padding: 0 15px;
+            gap: 15px;
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+            overflow-x: auto;
+        }
+
+        .paint-tool-group {
+            display: flex;
+            gap: 5px;
+            align-items: center;
+            padding: 0 10px;
+            border-right: 1px solid rgba(255,255,255,0.1);
+        }
+
+        .paint-tool-btn {
+            padding: 6px 10px;
+            background: rgba(255,255,255,0.1);
+            border: none;
+            border-radius: 6px;
+            color: var(--text-color);
+            cursor: pointer;
+            transition: background 0.2s;
+            font-size: 11px;
+        }
+
+        .paint-tool-btn.active {
+            background: var(--primary-color);
+        }
+
+        .paint-tool-btn:hover {
+            background: rgba(255,255,255,0.2);
+        }
+
+        .paint-canvas-container {
+            flex: 1;
+            overflow: auto;
+            background: #333;
+            padding: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        canvas {
+            background: white;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.5);
+            cursor: crosshair;
+        }
+
+        .color-palette {
+            display: flex;
+            gap: 5px;
+            flex-wrap: wrap;
+            max-width: 200px;
+        }
+
+        .color-swatch {
+            width: 20px;
+            height: 20px;
+            border-radius: 3px;
+            cursor: pointer;
+            border: 2px solid transparent;
+        }
+
+        .color-swatch.active {
+            border-color: white;
+        }
+
+        /* Командная строка */
+        .cli-wrap {
+            height: 100%;
+            background: #000;
+            padding: 15px;
+            font-family: monospace;
+            color: #00ff00;
+            overflow-y: auto;
+        }
+
+        .cli-input-line {
+            display: flex;
+            gap: 5px;
+        }
+
+        .cli-input {
+            background: transparent;
+            border: none;
+            color: #00ff00;
+            font-family: monospace;
+            font-size: 14px;
+            flex: 1;
+            outline: none;
+        }
+
+        /* Вспомогательные элементы UI */
+        .btn-ui {
+            padding: 8px 16px;
+            background: var(--primary-color);
+            border: none;
+            border-radius: 8px;
+            color: white;
+            cursor: pointer;
+            transition: opacity 0.2s;
+        }
+
+        .btn-ui:hover { opacity: 0.9; }
+
+        .input-ui {
+            padding: 8px;
+            background: rgba(255,255,255,0.1);
+            border: 1px solid rgba(255,255,255,0.2);
+            border-radius: 8px;
+            color: var(--text-color);
+            outline: none;
+        }
+
+        select.input-ui {
+            cursor: pointer;
+        }
+
+        /* Калькулятор */
+        .calc-wrap {
+            display: flex;
+            flex-direction: column;
+            height: 100%;
+            background: rgba(0,0,0,0.2);
+            padding: 15px;
+        }
+
+        .calc-screen {
+            background: rgba(0,0,0,0.3);
+            border-radius: 10px;
+            margin-bottom: 15px;
+            padding: 20px;
+            font-size: 32px;
+            font-weight: 300;
+            text-align: right;
+            min-height: 60px;
+        }
+
+        .calc-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 8px;
+            flex: 1;
+        }
+
+        .calc-btn {
+            background: rgba(255,255,255,0.1);
+            border: none;
+            border-radius: 8px;
+            color: var(--text-color);
+            font-size: 16px;
+            cursor: pointer;
+            transition: background 0.1s;
+        }
+
+        .calc-btn:hover { background: rgba(255,255,255,0.2); }
+        .calc-btn.op { background: rgba(0,122,255,0.4); }
+        .calc-btn.op:hover { background: rgba(0,122,255,0.6); }
+
+        /* Image Viewer */
+        .image-viewer-wrap {
+            display: flex;
+            flex-direction: column;
+            height: 100%;
+            background: #111;
+        }
+
+        .image-viewer-toolbar {
+            height: 45px;
+            background: rgba(0,0,0,0.3);
+            display: flex;
+            align-items: center;
+            padding: 0 15px;
+            gap: 10px;
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+        }
+
+        .image-viewer-content {
+            flex: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: auto;
+            padding: 20px;
+        }
+
+        .image-viewer-content img {
+            max-width: 100%;
+            max-height: 100%;
+            object-fit: contain;
+        }
+
+        /* ZIP Manager */
+        .zip-manager-wrap {
+            display: flex;
+            flex-direction: column;
+            height: 100%;
+        }
+
+        .zip-toolbar {
+            height: 45px;
+            background: rgba(0,0,0,0.2);
+            display: flex;
+            align-items: center;
+            padding: 0 15px;
+            gap: 10px;
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+        }
+
+        .zip-content {
+            flex: 1;
+            padding: 20px;
+            overflow-y: auto;
+        }
+
+        .zip-file-item {
+            padding: 10px;
+            background: rgba(255,255,255,0.05);
+            border-radius: 8px;
+            margin-bottom: 8px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        /* Scrollbar styling */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: rgba(0,0,0,0.1);
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: rgba(255,255,255,0.3);
+            border-radius: 4px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: rgba(255,255,255,0.5);
+        }
+    </style>
+</head>
+<body data-theme="dark">
+
+    <div id="desktop"></div>
+
+    <!-- Контекстное меню -->
+    <div id="context-menu">
+        <div class="context-item" onclick="contextAction('open')">📂 Открыть</div>
+        <div class="context-item" onclick="contextAction('rename')">✏️ Переименовать</div>
+        <div class="context-item" onclick="contextAction('delete')">🗑️ Удалить</div>
+        <div class="context-item" onclick="contextAction('openWith')">🔧 Открыть с помощью...</div>
+    </div>
+
+    <!-- Меню Пуск -->
+    <div id="start-menu">
+        <input type="text" id="start-search" placeholder="Поиск приложений, файлов и настроек..." oninput="filterStartApps()">
+        <div class="start-tabs">
+            <div class="start-tab active" onclick="switchStartTab('apps')">Приложения</div>
+            <div class="start-tab" onclick="switchStartTab('widgets')">Виджеты</div>
+        </div>
+        <div class="start-container">
+            <div id="start-apps-view" class="start-apps-list"></div>
+            <div id="start-widgets-view" class="start-widgets-grid" style="display:none;">
+                <div class="widget-preview" draggable="true" ondragstart="dragWidget(event, 'clock1')">
+                    🕐<br>Часы (Цифровые)
+                </div>
+                <div class="widget-preview" draggable="true" ondragstart="dragWidget(event, 'clock2')">
+                    🕐<br>Часы (Аналоговые)
+                </div>
+                <div class="widget-preview" draggable="true" ondragstart="dragWidget(event, 'calendar')">
+                    📅<br>Календарь
+                </div>
+                <div class="widget-preview" draggable="true" ondragstart="dragWidget(event, 'battery')">
+                    🔋<br>Батарея
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Панель задач -->
+    <div id="taskbar">
+        <div class="taskbar-btn" onclick="toggleStartMenu()">
+            <span id="start-icon">❖</span>
+        </div>
+        <div id="taskbar-apps" style="display: flex; gap: 8px;"></div>
+        <div id="sys-clock">
+            <span id="clock-time">00:00</span>
+            <span id="clock-date">01.01.2026</span>
+        </div>
+    </div>
+
+    <!-- Окна приложений будут создаваться динамически -->
+
+    <script>
+        // ============= ГЛОБАЛЬНЫЕ ПЕРЕМЕННЫЕ И НАСТРОЙКИ =============
+        
+        const TKS_VERSION = "1.0";
+        let systemConfig = {
+            theme: 'dark',
+            windowButtonStyle: 'macos', // macos, windows, kde
+            windowCornerRadius: 16,
+            clockFormat: {
+                showSeconds: false,
+                showMinutes: true,
+                showHours: true,
+                format24: true
+            },
+            explorerDoubleClick: true,
+            taskbarPosition: 'center',
+            accentColor: '#007aff',
+            wallpaper: 'https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?q=80&w=1920',
+            startIcon: '❖'
+        };
+
+        // Виртуальная файловая система
+        let vFS = {
+            '/': {
+                type: 'folder',
+                children: {
+                    'system': {
+                        type: 'folder',
+                        children: {
+                            'kernel.sys': {
+                                type: 'file',
+                                content: '# TKS Kernel v1.0\n# Tigran Krapivin System Core\n# DO NOT DELETE THIS FILE\n\nkernel_version=1.0\nboot_mode=normal\nsystem_integrity=ok',
+                                critical: true
+                            },
+                            'config.ini': {
+                                type: 'file',
+                                content: '[System]\nversion=1.0\nname=TKS\n'
+                            }
+                        }
+                    },
+                    'programs': {
+                        type: 'folder',
+                        children: {}
+                    },
+                    'documents': {
+                        type: 'folder',
+                        children: {
+                            'Welcome.txt': {
+                                type: 'file',
+                                content: 'Добро пожаловать в TKS - Tigran Krapivin System!\n\nЭто полнофункциональная операционная система в браузере.\n\nВы можете:\n- Создавать и редактировать файлы\n- Устанавливать программы\n- Настраивать интерфейс\n- И многое другое!'
+                            }
+                        }
+                    },
+                    'desktop': {
+                        type: 'folder',
+                        children: {}
+                    }
+                }
+            }
+        };
+
+        // Приложения системы
+        let APPS = {
+            explorer: { title: 'Проводник', icon: '📂', removable: false },
+            settings: { title: 'Параметры', icon: '⚙️', removable: false },
+            notepad: { title: 'Блокнот', icon: '📝', removable: false },
+            calc: { title: 'Калькулятор', icon: '🔢', removable: false },
+            cli: { title: 'Терминал', icon: '💻', removable: false },
+            paint: { title: 'Paint TKS', icon: '🎨', removable: false },
+            imageviewer: { title: 'Просмотр изображений', icon: '🖼️', removable: false },
+            zipmanager: { title: 'Архиватор', icon: '📦', removable: false }
+        };
+
+        let activeWindows = new Set();
+        let currentPath = '/';
+        let windowZIndex = 100;
+        let desktopItems = [];
+        let selectedItem = null;
+        let contextMenuItem = null;
+        let widgets = [];
+        let nextWidgetId = 1;
+
+        // ============= ИНИЦИАЛИЗАЦИЯ =============
+        
+        window.onload = function() {
+            loadSystemConfig();
+            applySystemConfig();
+            updateClock();
+            setInterval(updateClock, 1000);
+            renderDesktop();
+            renderStartApps();
+            initEventListeners();
+            checkKernelIntegrity();
+        };
+
+        function loadSystemConfig() {
+            const saved = localStorage.getItem('tks_config');
+            if (saved) {
+                systemConfig = { ...systemConfig, ...JSON.parse(saved) };
+            }
+            
+            const savedFS = localStorage.getItem('tks_filesystem');
+            if (savedFS) {
+                vFS = JSON.parse(savedFS);
+            }
+
+            const savedApps = localStorage.getItem('tks_apps');
+            if (savedApps) {
+                const customApps = JSON.parse(savedApps);
+                APPS = { ...APPS, ...customApps };
+            }
+
+            const savedWidgets = localStorage.getItem('tks_widgets');
+            if (savedWidgets) {
+                widgets = JSON.parse(savedWidgets);
+                widgets.forEach(w => createWidget(w.type, w.x, w.y, w.id));
+            }
+        }
+
+        function saveSystemConfig() {
+            localStorage.setItem('tks_config', JSON.stringify(systemConfig));
+            localStorage.setItem('tks_filesystem', JSON.stringify(vFS));
+            localStorage.setItem('tks_apps', JSON.stringify(APPS));
+            localStorage.setItem('tks_widgets', JSON.stringify(widgets));
+        }
+
+        function applySystemConfig() {
+            document.body.setAttribute('data-theme', systemConfig.theme);
+            document.documentElement.style.setProperty('--primary-color', systemConfig.accentColor);
+            document.documentElement.style.setProperty('--radius-window', systemConfig.windowCornerRadius + 'px');
+            document.body.style.background = `url('${systemConfig.wallpaper}') no-repeat center center/cover`;
+            document.getElementById('start-icon').textContent = systemConfig.startIcon;
+            
+            const taskbar = document.getElementById('taskbar');
+            if (systemConfig.taskbarPosition === 'left') {
+                taskbar.classList.add('left-dock');
+            } else {
+                taskbar.classList.remove('left-dock');
+            }
+        }
+
+        function checkKernelIntegrity() {
+            const kernel = getFileByPath('/system/kernel.sys');
+            if (!kernel) {
+                // Ядро удалено - черный экран с терминалом
+                document.body.innerHTML = '<div style="background:#000; width:100%; height:100%; display:flex; align-items:center; justify-content:center; color:#ff0000; font-family:monospace; flex-direction:column; gap:20px;"><h1>KERNEL PANIC</h1><p>System kernel not found. System cannot boot.</p><p>Please restore /system/kernel.sys to continue.</p><button onclick="restoreKernel()" style="padding:10px 20px; background:#ff0000; color:#fff; border:none; border-radius:5px; cursor:pointer;">Restore Kernel (Emergency)</button></div>';
+            }
+        }
+
+        function restoreKernel() {
+            vFS['/'].children.system.children['kernel.sys'] = {
+                type: 'file',
+                content: '# TKS Kernel v1.0\n# Tigran Krapivin System Core\n# DO NOT DELETE THIS FILE\n\nkernel_version=1.0\nboot_mode=normal\nsystem_integrity=ok',
+                critical: true
+            };
+            saveSystemConfig();
+            location.reload();
+        }
+
+        // ============= ЧАСЫ И ВРЕМЯ =============
+        
+        function updateClock() {
+            const now = new Date();
+            let timeStr = '';
+            
+            if (systemConfig.clockFormat.showHours) {
+                timeStr += now.toLocaleTimeString('ru-RU', { 
+                    hour: '2-digit', 
+                    hour12: !systemConfig.clockFormat.format24 
+                });
+            }
+            if (systemConfig.clockFormat.showMinutes) {
+                if (timeStr) timeStr += ':';
+                timeStr += now.toLocaleTimeString('ru-RU', { minute: '2-digit' }).split(':')[1];
+            }
+            if (systemConfig.clockFormat.showSeconds) {
+                if (timeStr) timeStr += ':';
+                timeStr += now.toLocaleTimeString('ru-RU', { second: '2-digit' }).split(':')[2];
+            }
+            
+            const dateStr = now.toLocaleDateString('ru-RU');
+            document.getElementById('clock-time').textContent = timeStr || '00:00';
+            document.getElementById('clock-date').textContent = dateStr;
+
+            // Обновить виджеты часов
+            document.querySelectorAll('.widget-clock').forEach(clock => {
+                clock.textContent = timeStr || '00:00';
+            });
+        }
+
+        // ============= РАБОЧИЙ СТОЛ =============
+        
+        function renderDesktop() {
+            const desk = document.getElementById('desktop');
+            desk.innerHTML = '';
+            desktopItems = [];
+            
+            // Добавить приложения
+            Object.keys(APPS).forEach(key => {
+                const item = createDesktopItem(key, APPS[key].icon, APPS[key].title, 'app');
+                desk.appendChild(item);
+                desktopItems.push({ id: key, name: APPS[key].title, type: 'app', element: item });
+            });
+
+            // Добавить файлы с рабочего стола из FS
+            const desktopFolder = vFS['/'].children.desktop;
+            if (desktopFolder && desktopFolder.children) {
+                Object.keys(desktopFolder.children).forEach(fileName => {
+                    const file = desktopFolder.children[fileName];
+                    const icon = file.type === 'folder' ? '📁' : (file.type === 'program' ? '📦' : '📄');
+                    const item = createDesktopItem(fileName, icon, fileName, file.type);
+                    desk.appendChild(item);
+                    desktopItems.push({ id: fileName, name: fileName, type: file.type, element: item });
+                });
+            }
+        }
+
+        function createDesktopItem(id, icon, name, type) {
+            const item = document.createElement('div');
+            item.className = 'desktop-item';
+            item.setAttribute('data-id', id);
+            item.setAttribute('data-type', type);
+            item.innerHTML = `
+                <div class="icon-placeholder">${icon}</div>
+                <span>${name}</span>
+            `;
+            
+            // Двойной клик для открытия
+            item.addEventListener('dblclick', () => {
+                if (type === 'app') {
+                    openWindow(id);
+                } else if (type === 'file') {
+                    openFileInApp(id, name);
+                } else if (type === 'folder') {
+                    openWindow('explorer');
+                    currentPath = '/desktop/' + name;
+                    loadExplorerPath(currentPath);
+                }
+            });
+
+            // Одиночный клик для выделения
+            item.addEventListener('click', (e) => {
+                e.stopPropagation();
+                selectDesktopItem(item);
+            });
+
+            // Правый клик для контекстного меню
+            item.addEventListener('contextmenu', (e) => {
+                e.preventDefault();
+                showContextMenu(e.clientX, e.clientY, id, name, type);
+            });
+
+            // Перетаскивание
+            item.draggable = true;
+            item.addEventListener('dragstart', (e) => {
+                e.dataTransfer.setData('text/plain', id);
+                e.dataTransfer.effectAllowed = 'move';
+            });
+
+            return item;
+        }
+
+        function selectDesktopItem(item) {
+            document.querySelectorAll('.desktop-item').forEach(i => i.classList.remove('selected'));
+            item.classList.add('selected');
+            selectedItem = item;
+        }
+
+        // ============= КОНТЕКСТНОЕ МЕНЮ =============
+        
+        function showContextMenu(x, y, id, name, type) {
+            const menu = document.getElementById('context-menu');
+            menu.style.left = x + 'px';
+            menu.style.top = y + 'px';
+            menu.style.display = 'block';
+            contextMenuItem = { id, name, type };
+        }
+
+        function hideContextMenu() {
+            document.getElementById('context-menu').style.display = 'none';
+            contextMenuItem = null;
+        }
+
+        function contextAction(action) {
+            if (!contextMenuItem) return;
+            
+            switch(action) {
+                case 'open':
+                    if (contextMenuItem.type === 'app') {
+                        openWindow(contextMenuItem.id);
+                    }
+                    break;
+                case 'rename':
+                    renameDesktopItem(contextMenuItem.id);
+                    break;
+                case 'delete':
+                    deleteDesktopItem(contextMenuItem.id);
+                    break;
+                case 'openWith':
+                    // Показать диалог выбора приложения
+                    alert('Выберите приложение для открытия файла');
+                    break;
+            }
+            
+            hideContextMenu();
+        }
+
+        function renameDesktopItem(id) {
+            const item = desktopItems.find(i => i.id === id);
+            if (!item) return;
+            
+            const span = item.element.querySelector('span');
+            const currentName = span.textContent;
+            
+            const input = document.createElement('input');
+            input.type = 'text';
+            input.className = 'rename-input';
+            input.value = currentName;
+            span.replaceWith(input);
+            input.focus();
+            input.select();
+            
+            const finishRename = () => {
+                const newName = input.value.trim() || currentName;
+                const newSpan = document.createElement('span');
+                newSpan.textContent = newName;
+                input.replaceWith(newSpan);
+                
+                // Обновить в системе
+                if (item.type === 'app') {
+                    APPS[id].title = newName;
+                } else {
+                    // Обновить в файловой системе
+                    const desktopFolder = vFS['/'].children.desktop.children;
+                    if (desktopFolder[id]) {
+                        const file = desktopFolder[id];
+                        delete desktopFolder[id];
+                        desktopFolder[newName] = file;
+                    }
+                }
+                
+                item.name = newName;
+                saveSystemConfig();
+                renderStartApps();
+            };
+            
+            input.addEventListener('blur', finishRename);
+            input.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter') finishRename();
+                if (e.key === 'Escape') {
+                    const span = document.createElement('span');
+                    span.textContent = currentName;
+                    input.replaceWith(span);
+                }
+            });
+        }
+
+        function deleteDesktopItem(id) {
+            const item = desktopItems.find(i => i.id === id);
+            if (!item) return;
+            
+            if (item.type === 'app' && !APPS[id].removable) {
+                alert('Системное приложение нельзя удалить');
+                return;
+            }
+            
+            if (confirm(`Удалить "${item.name}"?`)) {
+                if (item.type === 'app') {
+                    delete APPS[id];
+                } else {
+                    delete vFS['/'].children.desktop.children[id];
+                }
+                
+                item.element.remove();
+                desktopItems = desktopItems.filter(i => i.id !== id);
+                saveSystemConfig();
+                renderStartApps();
+            }
+        }
+
+        // ============= ВИДЖЕТЫ =============
+        
+        function dragWidget(event, type) {
+            event.dataTransfer.setData('widget-type', type);
+        }
+
+        function createWidget(type, x, y, id) {
+            const widget = document.createElement('div');
+            widget.className = 'widget';
+            widget.style.left = x + 'px';
+            widget.style.top = y + 'px';
+            widget.setAttribute('data-widget-id', id || nextWidgetId++);
+            
+            switch(type) {
+                case 'clock1':
+                    widget.innerHTML = '<div class="widget-clock">00:00</div>';
+                    break;
+                case 'clock2':
+                    widget.innerHTML = '<div class="widget-clock" style="font-size:24px;">🕐 00:00</div>';
+                    break;
+                case 'calendar':
+                    const now = new Date();
+                    widget.innerHTML = `
+                        <div class="widget-calendar">
+                            <h3 style="text-align:center; margin-bottom:10px;">${now.toLocaleDateString('ru-RU', { month: 'long', year: 'numeric' })}</h3>
+                            <div style="text-align:center; font-size:48px; font-weight:300;">${now.getDate()}</div>
+                            <div style="text-align:center; opacity:0.7;">${now.toLocaleDateString('ru-RU', { weekday: 'long' })}</div>
+                        </div>
+                    `;
+                    break;
+                case 'battery':
+                    widget.innerHTML = '<div class="widget-battery">🔋 <span>100%</span></div>';
+                    // Симуляция уровня батареи
+                    setInterval(() => {
+                        const level = Math.floor(Math.random() * 100);
+                        widget.querySelector('span').textContent = level + '%';
+                    }, 5000);
+                    break;
+            }
+            
+            // Перетаскивание виджета
+            let isDragging = false;
+            let startX, startY, startLeft, startTop;
+            
+            widget.addEventListener('mousedown', (e) => {
+                if (e.target.tagName === 'INPUT' || e.target.tagName === 'BUTTON') return;
+                isDragging = true;
+                startX = e.clientX;
+                startY = e.clientY;
+                startLeft = parseInt(widget.style.left);
+                startTop = parseInt(widget.style.top);
+                widget.style.zIndex = 10000;
+            });
+            
+            document.addEventListener('mousemove', (e) => {
+                if (!isDragging) return;
+                widget.style.left = (startLeft + e.clientX - startX) + 'px';
+                widget.style.top = (startTop + e.clientY - startY) + 'px';
+            });
+            
+            document.addEventListener('mouseup', () => {
+                if (isDragging) {
+                    isDragging = false;
+                    widget.style.zIndex = 1000;
+                    saveWidgetPositions();
+                }
+            });
+            
+            // Кнопка закрытия
+            const closeBtn = document.createElement('div');
+            closeBtn.style.cssText = 'position:absolute; top:5px; right:5px; cursor:pointer; opacity:0.6; font-size:16px;';
+            closeBtn.textContent = '✕';
+            closeBtn.addEventListener('click', () => {
+                widget.remove();
+                widgets = widgets.filter(w => w.id !== parseInt(widget.getAttribute('data-widget-id')));
+                saveSystemConfig();
+            });
+            widget.appendChild(closeBtn);
+            
+            document.body.appendChild(widget);
+            
+            if (!id) {
+                widgets.push({ type, x, y, id: nextWidgetId - 1 });
+                saveSystemConfig();
+            }
+        }
+
+        function saveWidgetPositions() {
+            document.querySelectorAll('.widget').forEach(w => {
+                const id = parseInt(w.getAttribute('data-widget-id'));
+                const widget = widgets.find(wg => wg.id === id);
+                if (widget) {
+                    widget.x = parseInt(w.style.left);
+                    widget.y = parseInt(w.style.top);
+                }
+            });
+            saveSystemConfig();
+        }
+
+        // ============= МЕНЮ ПУСК =============
+        
+        function toggleStartMenu() {
+            document.getElementById('start-menu').classList.toggle('open');
+        }
+
+        function switchStartTab(tab) {
+            document.querySelectorAll('.start-tab').forEach(t => t.classList.remove('active'));
+            event.target.classList.add('active');
+            
+            if (tab === 'apps') {
+                document.getElementById('start-apps-view').style.display = 'flex';
+                document.getElementById('start-widgets-view').style.display = 'none';
+            } else {
+                document.getElementById('start-apps-view').style.display = 'none';
+                document.getElementById('start-widgets-view').style.display = 'grid';
+            }
+        }
+
+        function renderStartApps() {
+            const container = document.getElementById('start-apps-view');
+            container.innerHTML = '';
+            Object.keys(APPS).forEach(key => {
+                const app = APPS[key];
+                const item = document.createElement('div');
+                item.className = 'start-app-item';
+                item.innerHTML = `
+                    <span style="font-size:20px;">${app.icon}</span>
+                    <span style="font-size:13px;">${app.title}</span>
+                `;
+                item.addEventListener('click', () => {
+                    openWindow(key);
+                    toggleStartMenu();
+                });
+                container.appendChild(item);
+            });
+        }
+
+        function filterStartApps() {
+            const query = document.getElementById('start-search').value.toLowerCase();
+            document.querySelectorAll('.start-app-item').forEach(item => {
+                const text = item.textContent.toLowerCase();
+                item.style.display = text.includes(query) ? 'flex' : 'none';
+            });
+        }
+
+        // ============= УПРАВЛЕНИЕ ОКНАМИ =============
+        
+        function openWindow(appId) {
+            let win = document.getElementById(`win-${appId}`);
+            
+            if (!win) {
+                win = createWindow(appId);
+            }
+            
+            if (!activeWindows.has(appId)) {
+                activeWindows.add(appId);
+                renderTaskbarApps();
+            }
+            
+            win.classList.remove('minimized');
+            win.classList.add('open');
+            focusWindow(appId);
+            
+            // Специфичная логика для приложений
+            if (appId === 'explorer') {
+                loadExplorerPath(currentPath);
+            }
+        }
+
+        function createWindow(appId) {
+            const app = APPS[appId];
+            if (!app) return null;
+            
+            const win = document.createElement('div');
+            win.id = `win-${appId}`;
+            win.className = 'window';
+            win.style.left = `${window.innerWidth / 2 - 320 + (activeWindows.size * 20)}px`;
+            win.style.top = `${window.innerHeight / 2 - 240 + (activeWindows.size * 20)}px`;
+            
+            // Заголовок окна
+            const header = document.createElement('div');
+            header.className = 'window-header';
+            header.innerHTML = `
+                <div class="window-title">${app.icon} ${app.title}</div>
+                <div class="window-controls">
+                    <button class="win-ctrl ${systemConfig.windowButtonStyle} win-min" onclick="minimizeWindow('${appId}')"></button>
+                    <button class="win-ctrl ${systemConfig.windowButtonStyle} win-max" onclick="maximizeWindow('${appId}')"></button>
+                    <button class="win-ctrl ${systemConfig.windowButtonStyle} win-close" onclick="closeWindow('${appId}')"></button>
+                </div>
+            `;
+            
+            // Добавить символы для Windows и KDE стилей
+            if (systemConfig.windowButtonStyle === 'windows') {
+                header.querySelector('.win-min').textContent = '─';
+                header.querySelector('.win-max').textContent = '□';
+                header.querySelector('.win-close').textContent = '✕';
+            } else if (systemConfig.windowButtonStyle === 'kde') {
+                header.querySelector('.win-min').textContent = '↓';
+                header.querySelector('.win-max').textContent = '↑';
+                header.querySelector('.win-close').textContent = '✕';
+            }
+            
+            win.appendChild(header);
+            
+            // Содержимое окна
+            const content = document.createElement('div');
+            content.className = 'window-content';
+            content.innerHTML = getWindowContent(appId);
+            win.appendChild(content);
+            
+            // Ресайзеры
+            ['top', 'bottom', 'left', 'right', 'tl', 'tr', 'bl', 'br'].forEach(pos => {
+                const resizer = document.createElement('div');
+                resizer.className = `resizer ${pos}`;
+                resizer.addEventListener('mousedown', (e) => initResize(e, appId, pos));
+                win.appendChild(resizer);
+            });
+            
+            document.body.appendChild(win);
+            
+            // Инициализация специфичной логики приложения
+            initAppLogic(appId);
+            
+            return win;
+        }
+
+        function getWindowContent(appId) {
+            switch(appId) {
+                case 'explorer':
+                    return `
+                        <div class="explorer-layout">
+                            <div class="sidebar">
+                                <div class="sidebar-item active" onclick="loadExplorerPath('/')">💻 Компьютер</div>
+                                <div class="sidebar-item" onclick="loadExplorerPath('/system')">⚙️ Система</div>
+                                <div class="sidebar-item" onclick="loadExplorerPath('/programs')">📦 Программы</div>
+                                <div class="sidebar-item" onclick="loadExplorerPath('/documents')">📄 Документы</div>
+                                <div class="sidebar-item" onclick="loadExplorerPath('/desktop')">🖥️ Рабочий стол</div>
+                            </div>
+                            <div class="exp-content" id="explorer-view"></div>
+                        </div>
+                    `;
+                
+                case 'settings':
+                    return `
+                        <div class="settings-layout">
+                            <div class="sidebar">
+                                <div class="sidebar-item active" onclick="switchSettingsTab('appearance')">🎨 Внешний вид</div>
+                                <div class="sidebar-item" onclick="switchSettingsTab('system')">🖥️ Система</div>
+                                <div class="sidebar-item" onclick="switchSettingsTab('clock')">🕐 Часы</div>
+                                <div class="sidebar-item" onclick="switchSettingsTab('explorer')">📂 Проводник</div>
+                                <div class="sidebar-item" onclick="switchSettingsTab('about')">ℹ️ О системе</div>
+                            </div>
+                            <div class="settings-content" id="settings-content"></div>
+                        </div>
+                    `;
+                
+                case 'notepad':
+                    return `
+                        <div class="notepad-menu">
+                            <div class="menu-item" onclick="toggleDropdown('notepad-file-menu')">
+                                Файл
+                                <div class="dropdown-menu" id="notepad-file-menu">
+                                    <div class="dropdown-item" onclick="notepadSave()">💾 Сохранить</div>
+                                    <div class="dropdown-item" onclick="notepadSaveAs()">💾 Сохранить как...</div>
+                                    <div class="dropdown-item" onclick="notepadOpen()">📂 Открыть</div>
+                                </div>
+                            </div>
+                            <div class="menu-item" onclick="toggleDropdown('notepad-edit-menu')">
+                                Правка
+                                <div class="dropdown-menu" id="notepad-edit-menu">
+                                    <div class="dropdown-item" onclick="document.execCommand('undo')">↶ Отменить</div>
+                                    <div class="dropdown-item" onclick="document.execCommand('redo')">↷ Повторить</div>
+                                </div>
+                            </div>
+                        </div>
+                        <textarea class="notepad-txt" id="notepad-textarea" placeholder="Начните вводить текст..."></textarea>
+                    `;
+                
+                case 'calc':
+                    return `
+                        <div class="calc-wrap">
+                            <div class="calc-screen" id="calc-display">0</div>
+                            <div class="calc-grid">
+                                <button class="calc-btn" onclick="clearCalc()">C</button>
+                                <button class="calc-btn" onclick="calcBackspace()">⌫</button>
+                                <button class="calc-btn op" onclick="inputCalcOp('/')">/</button>
+                                <button class="calc-btn op" onclick="inputCalcOp('*')">×</button>
+                                <button class="calc-btn" onclick="inputCalcNum('7')">7</button>
+                                <button class="calc-btn" onclick="inputCalcNum('8')">8</button>
+                                <button class="calc-btn" onclick="inputCalcNum('9')">9</button>
+                                <button class="calc-btn op" onclick="inputCalcOp('-')">-</button>
+                                <button class="calc-btn" onclick="inputCalcNum('4')">4</button>
+                                <button class="calc-btn" onclick="inputCalcNum('5')">5</button>
+                                <button class="calc-btn" onclick="inputCalcNum('6')">6</button>
+                                <button class="calc-btn op" onclick="inputCalcOp('+')">+</button>
+                                <button class="calc-btn" onclick="inputCalcNum('1')">1</button>
+                                <button class="calc-btn" onclick="inputCalcNum('2')">2</button>
+                                <button class="calc-btn" onclick="inputCalcNum('3')">3</button>
+                                <button class="calc-btn op" onclick="calculateResult()" style="grid-row: span 2;">=</button>
+                                <button class="calc-btn" onclick="inputCalcNum('0')" style="grid-column: span 2;">0</button>
+                                <button class="calc-btn" onclick="inputCalcNum('.')">.</button>
+                            </div>
+                        </div>
+                    `;
+                
+                case 'cli':
+                    return `
+                        <div class="cli-wrap" id="cli-output" onclick="document.getElementById('cli-input-field').focus()">
+                            <div>TKS - Tigran Krapivin System [Version ${TKS_VERSION}]</div>
+                            <div>(c) 2026 Tigran Krapivin. All rights reserved.</div>
+                            <br>
+                            <div id="cli-log"></div>
+                            <div class="cli-input-line">
+                                <span>${currentPath}></span>
+                                <input type="text" id="cli-input-field" class="cli-input" onkeydown="handleCliCommand(event)">
+                            </div>
+                        </div>
+                    `;
+                
+                case 'paint':
+                    return `
+                        <div class="paint-wrap">
+                            <div class="paint-menu">
+                                <div class="menu-item" onclick="toggleDropdown('paint-file-menu')">
+                                    Файл
+                                    <div class="dropdown-menu" id="paint-file-menu">
+                                        <div class="dropdown-item" onclick="paintSave()">💾 Сохранить</div>
+                                        <div class="dropdown-item" onclick="paintSaveAsImage()">🖼️ Сохранить как изображение</div>
+                                        <div class="dropdown-item" onclick="paintOpen()">📂 Открыть проект</div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="paint-tabs" id="paint-tabs">
+                                <div class="paint-tab active" data-tab="0">
+                                    Холст 1
+                                    <span class="paint-tab-close" onclick="closePaintTab(0)">✕</span>
+                                </div>
+                                <button class="paint-tool-btn" onclick="addPaintTab()" style="padding:4px 8px;">+</button>
+                            </div>
+                            <div class="paint-toolbar">
+                                <div class="paint-tool-group">
+                                    <button class="paint-tool-btn active" onclick="setPaintTool('brush')" data-tool="brush">🖌️ Кисть</button>
+                                    <button class="paint-tool-btn" onclick="setPaintTool('eraser')" data-tool="eraser">🧹 Ластик</button>
+                                    <button class="paint-tool-btn" onclick="setPaintTool('eraser-full')" data-tool="eraser-full">🗑️ Полный ластик</button>
+                                </div>
+                                <div class="paint-tool-group">
+                                    <button class="paint-tool-btn" onclick="setPaintTool('line')" data-tool="line">📏 Линия</button>
+                                    <button class="paint-tool-btn" onclick="setPaintTool('arrow')" data-tool="arrow">➡️ Стрелка</button>
+                                    <button class="paint-tool-btn" onclick="setPaintTool('rect')" data-tool="rect">▭ Прямоугольник</button>
+                                    <button class="paint-tool-btn" onclick="setPaintTool('circle')" data-tool="circle">⭕ Круг</button>
+                                    <button class="paint-tool-btn" onclick="setPaintTool('triangle')" data-tool="triangle">△ Треугольник</button>
+                                </div>
+                                <div class="paint-tool-group">
+                                    <input type="range" id="paint-size" min="1" max="50" value="5" style="width:100px;" oninput="updateBrushSize()">
+                                    <span id="brush-size-display">5px</span>
+                                </div>
+                                <div class="paint-tool-group">
+                                    <div class="color-palette" id="paint-palette"></div>
+                                    <button class="paint-tool-btn" onclick="addColorToPalette()">+ Цвет</button>
+                                </div>
+                            </div>
+                            <div class="paint-canvas-container" id="paint-canvas-container">
+                                <canvas id="paintCanvas-0" width="800" height="600"></canvas>
+                            </div>
+                        </div>
+                    `;
+                
+                case 'imageviewer':
+                    return `
+                        <div class="image-viewer-wrap">
+                            <div class="image-viewer-toolbar">
+                                <button class="btn-ui" onclick="imageViewerShare()">📤 Поделиться</button>
+                                <button class="btn-ui" onclick="imageViewerOpenInPaint()">🎨 Открыть в Paint</button>
+                            </div>
+                            <div class="image-viewer-content" id="image-viewer-content">
+                                <p style="opacity:0.5;">Нет изображения для просмотра</p>
+                            </div>
+                        </div>
+                    `;
+                
+                case 'zipmanager':
+                    return `
+                        <div class="zip-manager-wrap">
+                            <div class="zip-toolbar">
+                                <button class="btn-ui" onclick="zipExtract()">📂 Извлечь все</button>
+                                <button class="btn-ui" onclick="zipAddFile()">➕ Добавить файл</button>
+                                <input type="file" id="zip-file-input" style="display:none;" onchange="loadZipFile(this)">
+                                <button class="btn-ui" onclick="document.getElementById('zip-file-input').click()">📦 Открыть архив</button>
+                            </div>
+                            <div class="zip-content" id="zip-content">
+                                <p style="opacity:0.5; text-align:center; padding:40px;">Откройте ZIP-архив для просмотра содержимого</p>
+                            </div>
+                        </div>
+                    `;
+                
+                default:
+                    return '<div style="padding:20px;">Содержимое приложения</div>';
+            }
+        }
+
+        function initAppLogic(appId) {
+            switch(appId) {
+                case 'settings':
+                    switchSettingsTab('appearance');
+                    break;
+                case 'paint':
+                    initPaint();
+                    break;
+                case 'cli':
+                    document.getElementById('cli-input-field').focus();
+                    break;
+            }
+        }
+
+        function closeWindow(id) {
+            const win = document.getElementById(`win-${id}`);
+            if (win) {
+                win.classList.remove('open', 'maximized');
+                activeWindows.delete(id);
+                renderTaskbarApps();
+            }
+        }
+
+        function minimizeWindow(id) {
+            const win = document.getElementById(`win-${id}`);
+            if (win) win.classList.add('minimized');
+        }
+
+        function maximizeWindow(id) {
+            const win = document.getElementById(`win-${id}`);
+            if (win) win.classList.toggle('maximized');
+        }
+
+        function focusWindow(id) {
+            document.querySelectorAll('.window').forEach(w => w.style.zIndex = 100);
+            const target = document.getElementById(`win-${id}`);
+            if (target) target.style.zIndex = ++windowZIndex;
+        }
+
+        function renderTaskbarApps() {
+            const container = document.getElementById('taskbar-apps');
+            container.innerHTML = '';
+            activeWindows.forEach(id => {
+                const btn = document.createElement('div');
+                btn.className = 'taskbar-btn active';
+                btn.textContent = APPS[id].icon;
+                btn.title = APPS[id].title;
+                btn.addEventListener('click', () => {
+                    const win = document.getElementById(`win-${id}`);
+                    if (win.classList.contains('minimized')) {
+                        win.classList.remove('minimized');
+                    }
+                    focusWindow(id);
+                });
+                container.appendChild(btn);
+            });
+        }
+
+        // ============= ПЕРЕТАСКИВАНИЕ И РЕСАЙЗ ОКОН =============
+        
+        function initEventListeners() {
+            // Перетаскивание окон
+            document.addEventListener('mousedown', (e) => {
+                const header = e.target.closest('.window-header');
+                if (!header) return;
+                
+                const win = header.closest('.window');
+                if (win.classList.contains('maximized')) return;
+                
+                const id = win.id.replace('win-', '');
+                focusWindow(id);
+                
+                const startX = e.clientX;
+                const startY = e.clientY;
+                const startLeft = parseInt(window.getComputedStyle(win).left);
+                const startTop = parseInt(window.getComputedStyle(win).top);
+                
+                function drag(e) {
+                    win.style.left = `${startLeft + (e.clientX - startX)}px`;
+                    win.style.top = `${startTop + (e.clientY - startY)}px`;
+                }
+                
+                function stopDrag() {
+                    document.removeEventListener('mousemove', drag);
+                    document.removeEventListener('mouseup', stopDrag);
+                }
+                
+                document.addEventListener('mousemove', drag);
+                document.addEventListener('mouseup', stopDrag);
+            });
+
+            // Закрытие меню при клике вне его
+            document.addEventListener('click', (e) => {
+                if (!e.target.closest('#start-menu') && !e.target.closest('.taskbar-btn')) {
+                    document.getElementById('start-menu').classList.remove('open');
+                }
+                
+                if (!e.target.closest('#context-menu')) {
+                    hideContextMenu();
+                }
+                
+                if (!e.target.closest('.desktop-item')) {
+                    document.querySelectorAll('.desktop-item').forEach(i => i.classList.remove('selected'));
+                    selectedItem = null;
+                }
+
+                // Закрыть все dropdown меню
+                document.querySelectorAll('.dropdown-menu').forEach(m => m.classList.remove('show'));
+            });
+
+            // Drag and drop для виджетов на рабочий стол
+            document.getElementById('desktop').addEventListener('dragover', (e) => {
+                e.preventDefault();
+            });
+
+            document.getElementById('desktop').addEventListener('drop', (e) => {
+                e.preventDefault();
+                const widgetType = e.dataTransfer.getData('widget-type');
+                if (widgetType) {
+                    createWidget(widgetType, e.clientX - 75, e.clientY - 50);
+                    toggleStartMenu();
+                }
+            });
+
+            // Ctrl+S для сохранения в блокноте
+            document.addEventListener('keydown', (e) => {
+                if (e.ctrlKey && e.key === 's') {
+                    e.preventDefault();
+                    const notepad = document.getElementById('win-notepad');
+                    if (notepad && notepad.classList.contains('open')) {
+                        notepadSave();
+                    }
+                }
+            });
+        }
+
+        function initResize(e, id, position) {
+            e.preventDefault();
+            e.stopPropagation();
+            
+            const win = document.getElementById(`win-${id}`);
+            const startX = e.clientX;
+            const startY = e.clientY;
+            const startWidth = win.offsetWidth;
+            const startHeight = win.offsetHeight;
+            const startLeft = parseInt(window.getComputedStyle(win).left);
+            const startTop = parseInt(window.getComputedStyle(win).top);
+            
+            function doResize(ev) {
+                const dx = ev.clientX - startX;
+                const dy = ev.clientY - startY;
+                
+                if (position.includes('r')) {
+                    win.style.width = Math.max(300, startWidth + dx) + 'px';
+                }
+                if (position.includes('l')) {
+                    const newWidth = Math.max(300, startWidth - dx);
+                    win.style.width = newWidth + 'px';
+                    win.style.left = (startLeft + startWidth - newWidth) + 'px';
+                }
+                if (position.includes('b')) {
+                    win.style.height = Math.max(200, startHeight + dy) + 'px';
+                }
+                if (position.includes('t')) {
+                    const newHeight = Math.max(200, startHeight - dy);
+                    win.style.height = newHeight + 'px';
+                    win.style.top = (startTop + startHeight - newHeight) + 'px';
+                }
+            }
+            
+            function stopResize() {
+                document.removeEventListener('mousemove', doResize);
+                document.removeEventListener('mouseup', stopResize);
+            }
+            
+            document.addEventListener('mousemove', doResize);
+            document.addEventListener('mouseup', stopResize);
+        }
+
+        // ============= ПРОВОДНИК =============
+        
+        function loadExplorerPath(path) {
+            currentPath = path;
+            const view = document.getElementById('explorer-view');
+            if (!view) return;
+            
+            view.innerHTML = '';
+            
+            const folder = getFileByPath(path);
+            if (!folder || folder.type !== 'folder') {
+                view.innerHTML = '<p style="padding:20px; opacity:0.5;">Папка не найдена</p>';
+                return;
+            }
+            
+            if (folder.children) {
+                Object.keys(folder.children).forEach(name => {
+                    const item = folder.children[name];
+                    const icon = item.type === 'folder' ? '📁' : (item.type === 'program' ? '📦' : '📄');
+                    
+                    const el = document.createElement('div');
+                    el.className = 'desktop-item';
+                    el.style.color = 'var(--text-color)';
+                    el.innerHTML = `
+                        <div class="icon-placeholder">${icon}</div>
+                        <span style="text-shadow:none;">${name}</span>
+                    `;
+                    
+                    const clickHandler = systemConfig.explorerDoubleClick ? 'dblclick' : 'click';
+                    el.addEventListener(clickHandler, () => {
+                        if (item.type === 'folder') {
+                            loadExplorerPath(path + (path === '/' ? '' : '/') + name);
+                        } else if (item.type === 'file') {
+                            openFileInApp(name, item.content);
+                        } else if (item.type === 'program') {
+                            installProgram(item);
+                        }
+                    });
+                    
+                    view.appendChild(el);
+                });
+            }
+        }
+
+        function getFileByPath(path) {
+            if (path === '/') return vFS['/'];
+            
+            const parts = path.split('/').filter(p => p);
+            let current = vFS['/'];
+            
+            for (const part of parts) {
+                if (!current.children || !current.children[part]) return null;
+                current = current.children[part];
+            }
+            
+            return current;
+        }
+
+        function openFileInApp(name, content) {
+            openWindow('notepad');
+            setTimeout(() => {
+                const textarea = document.getElementById('notepad-textarea');
+                if (textarea) {
+                    textarea.value = content || '';
+                    textarea.setAttribute('data-filename', name);
+                }
+            }, 100);
+        }
+
+        // ============= НАСТРОЙКИ =============
+        
+        function switchSettingsTab(tab) {
+            const content = document.getElementById('settings-content');
+            if (!content) return;
+            
+            document.querySelectorAll('#win-settings .sidebar-item').forEach(item => {
+                item.classList.remove('active');
+            });
+            event.target.classList.add('active');
+            
+            switch(tab) {
+                case 'appearance':
+                    content.innerHTML = `
+                        <div class="settings-section">
+                            <h3>Тема</h3>
+                            <div class="setting-item">
+                                <span>Цветовая схема</span>
+                                <select class="input-ui" onchange="changeTheme(this.value)">
+                                    <option value="dark" ${systemConfig.theme === 'dark' ? 'selected' : ''}>Темная</option>
+                                    <option value="light" ${systemConfig.theme === 'light' ? 'selected' : ''}>Светлая</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="settings-section">
+                            <h3>Стиль кнопок окна</h3>
+                            <div class="setting-item">
+                                <span>Стиль</span>
+                                <select class="input-ui" onchange="changeWindowButtonStyle(this.value)">
+                                    <option value="macos" ${systemConfig.windowButtonStyle === 'macos' ? 'selected' : ''}>macOS</option>
+                                    <option value="windows" ${systemConfig.windowButtonStyle === 'windows' ? 'selected' : ''}>Windows</option>
+                                    <option value="kde" ${systemConfig.windowButtonStyle === 'kde' ? 'selected' : ''}>KDE Plasma</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="settings-section">
+                            <h3>Закругление окон</h3>
+                            <div class="setting-item">
+                                <span>Радиус (0-30px)</span>
+                                <input type="range" class="input-ui" min="0" max="30" value="${systemConfig.windowCornerRadius}" oninput="changeWindowRadius(this.value)" style="width:200px;">
+                                <span id="radius-display">${systemConfig.windowCornerRadius}px</span>
+                            </div>
+                        </div>
+                        <div class="settings-section">
+                            <h3>Акцентный цвет</h3>
+                            <div class="setting-item">
+                                <input type="color" class="input-ui" value="${systemConfig.accentColor}" onchange="changeAccentColor(this.value)">
+                            </div>
+                        </div>
+                        <div class="settings-section">
+                            <h3>Фон рабочего стола</h3>
+                            <div class="setting-item">
+                                <input type="text" class="input-ui" placeholder="URL изображения" value="${systemConfig.wallpaper}" style="flex:1;" id="wallpaper-input">
+                                <button class="btn-ui" onclick="changeWallpaper()">Применить</button>
+                            </div>
+                        </div>
+                        <div class="settings-section">
+                            <h3>Иконка меню Пуск</h3>
+                            <div class="setting-item">
+                                <select class="input-ui" onchange="changeStartIcon(this.value)">
+                                    <option value="❖" ${systemConfig.startIcon === '❖' ? 'selected' : ''}>❖ По умолчанию</option>
+                                    <option value="🪟" ${systemConfig.startIcon === '🪟' ? 'selected' : ''}>🪟 Окно</option>
+                                    <option value="⭐" ${systemConfig.startIcon === '⭐' ? 'selected' : ''}>⭐ Звезда</option>
+                                    <option value="🚀" ${systemConfig.startIcon === '🚀' ? 'selected' : ''}>🚀 Ракета</option>
+                                    <option value="💎" ${systemConfig.startIcon === '💎' ? 'selected' : ''}>💎 Алмаз</option>
+                                </select>
+                            </div>
+                        </div>
+                    `;
+                    break;
+                
+                case 'system':
+                    content.innerHTML = `
+                        <div class="settings-section">
+                            <h3>Панель задач</h3>
+                            <div class="setting-item">
+                                <span>Расположение</span>
+                                <select class="input-ui" onchange="changeTaskbarPosition(this.value)">
+                                    <option value="center" ${systemConfig.taskbarPosition === 'center' ? 'selected' : ''}>Снизу (по центру)</option>
+                                    <option value="left" ${systemConfig.taskbarPosition === 'left' ? 'selected' : ''}>Слева (Dock)</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="settings-section">
+                            <h3>Файловая система</h3>
+                            <div class="setting-item">
+                                <button class="btn-ui" onclick="exportFileSystem()">📥 Экспортировать ФС</button>
+                                <button class="btn-ui" onclick="importFileSystem()">📤 Импортировать ФС</button>
+                            </div>
+                        </div>
+                        <div class="settings-section">
+                            <h3>Сброс системы</h3>
+                            <div class="setting-item">
+                                <button class="btn-ui" style="background:#ff3b30;" onclick="resetSystem()">🔄 Сбросить все настройки</button>
+                            </div>
+                        </div>
+                    `;
+                    break;
+                
+                case 'clock':
+                    content.innerHTML = `
+                        <div class="settings-section">
+                            <h3>Формат часов</h3>
+                            <div class="setting-item">
+                                <label><input type="checkbox" ${systemConfig.clockFormat.showHours ? 'checked' : ''} onchange="updateClockFormat('showHours', this.checked)"> Показывать часы</label>
+                            </div>
+                            <div class="setting-item">
+                                <label><input type="checkbox" ${systemConfig.clockFormat.showMinutes ? 'checked' : ''} onchange="updateClockFormat('showMinutes', this.checked)"> Показывать минуты</label>
+                            </div>
+                            <div class="setting-item">
+                                <label><input type="checkbox" ${systemConfig.clockFormat.showSeconds ? 'checked' : ''} onchange="updateClockFormat('showSeconds', this.checked)"> Показывать секунды</label>
+                            </div>
+                            <div class="setting-item">
+                                <label><input type="checkbox" ${systemConfig.clockFormat.format24 ? 'checked' : ''} onchange="updateClockFormat('format24', this.checked)"> 24-часовой формат</label>
+                            </div>
+                        </div>
+                    `;
+                    break;
+                
+                case 'explorer':
+                    content.innerHTML = `
+                        <div class="settings-section">
+                            <h3>Открытие файлов</h3>
+                            <div class="setting-item">
+                                <span>Режим открытия</span>
+                                <select class="input-ui" onchange="changeExplorerClickMode(this.value)">
+                                    <option value="double" ${systemConfig.explorerDoubleClick ? 'selected' : ''}>Двойной клик</option>
+                                    <option value="single" ${!systemConfig.explorerDoubleClick ? 'selected' : ''}>Одиночный клик</option>
+                                </select>
+                            </div>
+                        </div>
+                    `;
+                    break;
+                
+                case 'about':
+                    content.innerHTML = `
+                        <div class="settings-section">
+                            <h3>О системе</h3>
+                            <div style="padding:20px; text-align:center;">
+                                <h1 style="font-size:48px; margin-bottom:20px;">TKS</h1>
+                                <p style="font-size:18px; margin-bottom:10px;">Tigran Krapivin System</p>
+                                <p style="opacity:0.7; margin-bottom:20px;">Версия ${TKS_VERSION}</p>
+                                <p style="opacity:0.5;">Полнофункциональная операционная система в браузере</p>
+                                <p style="opacity:0.5; margin-top:20px;">© 2026 Tigran Krapivin</p>
+                            </div>
+                        </div>
+                        <div class="settings-section" style="border-left: 4px solid #27c93f;">
+                            <h3>Статус системы</h3>
+                            <p style="display:flex; align-items:center; gap:8px;">
+                                <span>✅</span> Система работает нормально
+                            </p>
+                            <p style="margin-top:10px; opacity:0.7;">Ядро: ${getFileByPath('/system/kernel.sys') ? 'OK' : 'ОТСУТСТВУЕТ'}</p>
+                        </div>
+                    `;
+                    break;
+            }
+        }
+
+        function changeTheme(theme) {
+            systemConfig.theme = theme;
+            document.body.setAttribute('data-theme', theme);
+            saveSystemConfig();
+        }
+
+        function changeWindowButtonStyle(style) {
+            systemConfig.windowButtonStyle = style;
+            document.querySelectorAll('.win-ctrl').forEach(btn => {
+                btn.className = btn.className.replace(/macos|windows|kde/, style);
+            });
+            
+            // Обновить символы для Windows и KDE
+            document.querySelectorAll('.window').forEach(win => {
+                const controls = win.querySelector('.window-controls');
+                if (style === 'windows') {
+                    controls.querySelector('.win-min').textContent = '─';
+                    controls.querySelector('.win-max').textContent = '□';
+                    controls.querySelector('.win-close').textContent = '✕';
+                } else if (style === 'kde') {
+                    controls.querySelector('.win-min').textContent = '↓';
+                    controls.querySelector('.win-max').textContent = '↑';
+                    controls.querySelector('.win-close').textContent = '✕';
+                } else {
+                    controls.querySelector('.win-min').textContent = '';
+                    controls.querySelector('.win-max').textContent = '';
+                    controls.querySelector('.win-close').textContent = '';
+                }
+            });
+            
+            saveSystemConfig();
+        }
+
+        function changeWindowRadius(value) {
+            systemConfig.windowCornerRadius = parseInt(value);
+            document.documentElement.style.setProperty('--radius-window', value + 'px');
+            document.getElementById('radius-display').textContent = value + 'px';
+            saveSystemConfig();
+        }
+
+        function changeAccentColor(color) {
+            systemConfig.accentColor = color;
+            document.documentElement.style.setProperty('--primary-color', color);
+            saveSystemConfig();
+        }
+
+        function changeWallpaper() {
+            const url = document.getElementById('wallpaper-input').value;
+            if (url) {
+                systemConfig.wallpaper = url;
+                document.body.style.background = `url('${url}') no-repeat center center/cover`;
+                saveSystemConfig();
+            }
+        }
+
+        function changeStartIcon(icon) {
+            systemConfig.startIcon = icon;
+            document.getElementById('start-icon').textContent = icon;
+            saveSystemConfig();
+        }
+
+        function changeTaskbarPosition(pos) {
+            systemConfig.taskbarPosition = pos;
+            const taskbar = document.getElementById('taskbar');
+            if (pos === 'left') {
+                taskbar.classList.add('left-dock');
+            } else {
+                taskbar.classList.remove('left-dock');
+            }
+            saveSystemConfig();
+        }
+
+        function updateClockFormat(key, value) {
+            systemConfig.clockFormat[key] = value;
+            updateClock();
+            saveSystemConfig();
+        }
+
+        function changeExplorerClickMode(mode) {
+            systemConfig.explorerDoubleClick = (mode === 'double');
+            saveSystemConfig();
+        }
+
+        function exportFileSystem() {
+            const data = JSON.stringify(vFS, null, 2);
+            const blob = new Blob([data], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'tks-filesystem.json';
+            a.click();
+        }
+
+        function importFileSystem() {
+            const input = document.createElement('input');
+            input.type = 'file';
+            input.accept = '.json';
+            input.onchange = (e) => {
+                const file = e.target.files[0];
+                const reader = new FileReader();
+                reader.onload = (ev) => {
+                    try {
+                        vFS = JSON.parse(ev.target.result);
+                        saveSystemConfig();
+                        alert('Файловая система импортирована успешно!');
+                        location.reload();
+                    } catch (err) {
+                        alert('Ошибка импорта: ' + err.message);
+                    }
+                };
+                reader.readAsText(file);
+            };
+            input.click();
+        }
+
+        function resetSystem() {
+            if (confirm('Вы уверены? Все настройки и данные будут удалены!')) {
+                localStorage.clear();
+                location.reload();
+            }
+        }
+
+        // ============= БЛОКНОТ =============
+        
+        function toggleDropdown(id) {
+            event.stopPropagation();
+            const menu = document.getElementById(id);
+            const isOpen = menu.classList.contains('show');
+            
+            document.querySelectorAll('.dropdown-menu').forEach(m => m.classList.remove('show'));
+            
+            if (!isOpen) {
+                menu.classList.add('show');
+            }
+        }
+
+        function notepadSave() {
+            const textarea = document.getElementById('notepad-textarea');
+            if (!textarea) return;
+            
+            const filename = textarea.getAttribute('data-filename') || 'untitled.txt';
+            const content = textarea.value;
+            
+            // Сохранить в файловую систему
+            if (!vFS['/'].children.documents.children) {
+                vFS['/'].children.documents.children = {};
+            }
+            vFS['/'].children.documents.children[filename] = {
+                type: 'file',
+                content: content
+            };
+            
+            saveSystemConfig();
+            alert(`Файл "${filename}" сохранен!`);
+        }
+
+        function notepadSaveAs() {
+            const filename = prompt('Введите имя файла:', 'document.txt');
+            if (!filename) return;
+            
+            const textarea = document.getElementById('notepad-textarea');
+            if (textarea) {
+                textarea.setAttribute('data-filename', filename);
+                notepadSave();
+            }
+        }
+
+        function notepadOpen() {
+            openWindow('explorer');
+            loadExplorerPath('/documents');
+        }
+
+        // ============= КАЛЬКУЛЯТОР =============
+        
+        let calcValue = '0';
+        let calcPrevValue = '';
+        let calcOp = null;
+
+        function inputCalcNum(n) {
+            if (calcValue === '0') {
+                calcValue = n;
+            } else {
+                calcValue += n;
+            }
+            updateCalcDisplay();
+        }
+
+        function inputCalcOp(op) {
+            if (calcOp && calcPrevValue) {
+                calculateResult();
+            }
+            calcPrevValue = calcValue;
+            calcValue = '0';
+            calcOp = op;
+        }
+
+        function calculateResult() {
+            if (!calcOp || !calcPrevValue) return;
+            
+            const a = parseFloat(calcPrevValue);
+            const b = parseFloat(calcValue);
+            let result = 0;
+            
+            switch(calcOp) {
+                case '+': result = a + b; break;
+                case '-': result = a - b; break;
+                case '*': result = a * b; break;
+                case '/': result = b !== 0 ? a / b : 'Error'; break;
+            }
+            
+            calcValue = String(result);
+            calcPrevValue = '';
+            calcOp = null;
+            updateCalcDisplay();
+        }
+
+        function clearCalc() {
+            calcValue = '0';
+            calcPrevValue = '';
+            calcOp = null;
+            updateCalcDisplay();
+        }
+
+        function calcBackspace() {
+            calcValue = calcValue.length > 1 ? calcValue.slice(0, -1) : '0';
+            updateCalcDisplay();
+        }
+
+        function updateCalcDisplay() {
+            const display = document.getElementById('calc-display');
+            if (display) display.textContent = calcValue;
+        }
+
+        // ============= ТЕРМИНАЛ =============
+        
+        const CLI_COMMANDS = {
+            'help': () => 'Доступные команды: help, ver, ls, cd, pwd, touch, mkdir, cp, mv, rm, cat, echo, clear, tree',
+            'ver': () => `TKS - Tigran Krapivin System [Version ${TKS_VERSION}]`,
+            'ls': (args) => {
+                const folder = getFileByPath(currentPath);
+                if (!folder || !folder.children) return 'Папка пуста';
+                return Object.keys(folder.children).map(name => {
+                    const item = folder.children[name];
+                    return `${item.type === 'folder' ? '[DIR]' : '[FILE]'} ${name}`;
+                }).join('\n');
+            },
+            'pwd': () => currentPath,
+            'cd': (args) => {
+                if (!args[0]) return 'Использование: cd <путь>';
+                const newPath = args[0] === '..' ? currentPath.split('/').slice(0, -1).join('/') || '/' : args[0];
+                const folder = getFileByPath(newPath);
+                if (folder && folder.type === 'folder') {
+                    currentPath = newPath;
+                    return `Переход в ${currentPath}`;
+                }
+                return 'Папка не найдена';
+            },
+            'touch': (args) => {
+                if (!args[0]) return 'Использование: touch <имя_файла>';
+                const folder = getFileByPath(currentPath);
+                if (folder && folder.children) {
+                    folder.children[args[0]] = { type: 'file', content: '' };
+                    saveSystemConfig();
+                    return `Файл "${args[0]}" создан`;
+                }
+                return 'Ошибка создания файла';
+            },
+            'mkdir': (args) => {
+                if (!args[0]) return 'Использование: mkdir <имя_папки>';
+                const folder = getFileByPath(currentPath);
+                if (folder && folder.children) {
+                    folder.children[args[0]] = { type: 'folder', children: {} };
+                    saveSystemConfig();
+                    return `Папка "${args[0]}" создана`;
+                }
+                return 'Ошибка создания папки';
+            },
+            'rm': (args) => {
+                if (!args[0]) return 'Использование: rm <имя_файла>';
+                const folder = getFileByPath(currentPath);
+                if (folder && folder.children && folder.children[args[0]]) {
+                    const item = folder.children[args[0]];
+                    if (item.critical) {
+                        return 'ОШИБКА: Невозможно удалить критический системный файл!';
+                    }
+                    delete folder.children[args[0]];
+                    saveSystemConfig();
+                    checkKernelIntegrity();
+                    return `"${args[0]}" удален`;
+                }
+                return 'Файл не найден';
+            },
+            'cat': (args) => {
+                if (!args[0]) return 'Использование: cat <имя_файла>';
+                const folder = getFileByPath(currentPath);
+                if (folder && folder.children && folder.children[args[0]]) {
+                    const file = folder.children[args[0]];
+                    if (file.type === 'file') {
+                        return file.content || '(пустой файл)';
+                    }
+                    return 'Это не файл';
+                }
+                return 'Файл не найден';
+            },
+            'echo': (args) => args.join(' '),
+            'clear': () => {
+                document.getElementById('cli-log').innerHTML = '';
+                return '';
+            },
+            'tree': () => {
+                function buildTree(obj, prefix = '') {
+                    let result = '';
+                    if (obj.children) {
+                        const keys = Object.keys(obj.children);
+                        keys.forEach((key, i) => {
+                            const isLast = i === keys.length - 1;
+                            result += prefix + (isLast ? '└── ' : '├── ') + key + '\n';
+                            result += buildTree(obj.children[key], prefix + (isLast ? '    ' : '│   '));
+                        });
+                    }
+                    return result;
+                }
+                return buildTree(getFileByPath(currentPath));
+            }
+        };
+
+        function handleCliCommand(e) {
+            if (e.key !== 'Enter') return;
+            
+            const input = document.getElementById('cli-input-field');
+            const log = document.getElementById('cli-log');
+            const cmd = input.value.trim();
+            
+            log.innerHTML += `<div>${currentPath}> ${cmd}</div>`;
+            
+            if (cmd) {
+                const [command, ...args] = cmd.split(' ');
+                const handler = CLI_COMMANDS[command.toLowerCase()];
+                
+                if (handler) {
+                    const output = handler(args);
+                    if (output) {
+                        log.innerHTML += `<div>${output}</div>`;
+                    }
+                } else {
+                    log.innerHTML += `<div>"${command}" не является командой. Введите "help" для списка команд.</div>`;
+                }
+            }
+            
+            input.value = '';
+            document.getElementById('cli-output').scrollTop = document.getElementById('cli-output').scrollHeight;
+            
+            // Обновить prompt
+            document.querySelector('.cli-input-line span').textContent = currentPath + '>';
+        }
+
+        // ============= PAINT =============
+        
+        let paintTabs = [{ id: 0, canvas: null, ctx: null, history: [] }];
+        let activePaintTab = 0;
+        let paintTool = 'brush';
+        let paintColors = ['#000000', '#ff0000', '#00ff00', '#0000ff', '#ffff00', '#ff00ff', '#00ffff', '#ffffff'];
+        let activeColor = '#000000';
+        let brushSize = 5;
+        let isDrawing = false;
+        let startX, startY;
+
+        function initPaint() {
+            renderPaintPalette();
+            const canvas = document.getElementById('paintCanvas-0');
+            if (canvas) {
+                paintTabs[0].canvas = canvas;
+                paintTabs[0].ctx = canvas.getContext('2d');
+                setupPaintCanvas(canvas, paintTabs[0].ctx);
+            }
+        }
+
+        function renderPaintPalette() {
+            const palette = document.getElementById('paint-palette');
+            if (!palette) return;
+            
+            palette.innerHTML = '';
+            paintColors.forEach(color => {
+                const swatch = document.createElement('div');
+                swatch.className = 'color-swatch' + (color === activeColor ? ' active' : '');
+                swatch.style.background = color;
+                swatch.addEventListener('click', () => {
+                    activeColor = color;
+                    renderPaintPalette();
+                });
+                palette.appendChild(swatch);
+            });
+        }
+
+        function addColorToPalette() {
+            const color = prompt('Введите цвет (hex):', '#000000');
+            if (color && /^#[0-9A-F]{6}$/i.test(color)) {
+                paintColors.push(color);
+                renderPaintPalette();
+            }
+        }
+
+        function setPaintTool(tool) {
+            paintTool = tool;
+            document.querySelectorAll('.paint-tool-btn[data-tool]').forEach(btn => {
+                btn.classList.toggle('active', btn.getAttribute('data-tool') === tool);
+            });
+        }
+
+        function updateBrushSize() {
+            brushSize = parseInt(document.getElementById('paint-size').value);
+            document.getElementById('brush-size-display').textContent = brushSize + 'px';
+        }
+
+        function setupPaintCanvas(canvas, ctx) {
+            canvas.addEventListener('mousedown', (e) => {
+                isDrawing = true;
+                const rect = canvas.getBoundingClientRect();
+                startX = e.clientX - rect.left;
+                startY = e.clientY - rect.top;
+                
+                if (paintTool === 'brush') {
+                    ctx.beginPath();
+                    ctx.moveTo(startX, startY);
+                }
+            });
+
+            canvas.addEventListener('mousemove', (e) => {
+                if (!isDrawing) return;
+                
+                const rect = canvas.getBoundingClientRect();
+                const x = e.clientX - rect.left;
+                const y = e.clientY - rect.top;
+                
+                if (paintTool === 'brush') {
+                    ctx.lineWidth = brushSize;
+                    ctx.lineCap = 'round';
+                    ctx.strokeStyle = activeColor;
+                    ctx.lineTo(x, y);
+                    ctx.stroke();
+                } else if (paintTool === 'eraser') {
+                    ctx.clearRect(x - brushSize/2, y - brushSize/2, brushSize, brushSize);
+                }
+            });
+
+            canvas.addEventListener('mouseup', (e) => {
+                if (!isDrawing) return;
+                isDrawing = false;
+                
+                const rect = canvas.getBoundingClientRect();
+                const x = e.clientX - rect.left;
+                const y = e.clientY - rect.top;
+                
+                ctx.lineWidth = brushSize;
+                ctx.strokeStyle = activeColor;
+                ctx.fillStyle = activeColor;
+                
+                switch(paintTool) {
+                    case 'line':
+                        ctx.beginPath();
+                        ctx.moveTo(startX, startY);
+                        ctx.lineTo(x, y);
+                        ctx.stroke();
+                        break;
+                    case 'arrow':
+                        drawArrow(ctx, startX, startY, x, y);
+                        break;
+                    case 'rect':
+                        ctx.strokeRect(startX, startY, x - startX, y - startY);
+                        break;
+                    case 'circle':
+                        const radius = Math.sqrt(Math.pow(x - startX, 2) + Math.pow(y - startY, 2));
+                        ctx.beginPath();
+                        ctx.arc(startX, startY, radius, 0, 2 * Math.PI);
+                        ctx.stroke();
+                        break;
+                    case 'triangle':
+                        ctx.beginPath();
+                        ctx.moveTo(startX, startY);
+                        ctx.lineTo(x, y);
+                        ctx.lineTo(startX - (x - startX), y);
+                        ctx.closePath();
+                        ctx.stroke();
+                        break;
+                }
+            });
+        }
+
+        function drawArrow(ctx, fromX, fromY, toX, toY) {
+            const headlen = 15;
+            const angle = Math.atan2(toY - fromY, toX - fromX);
+            
+            ctx.beginPath();
+            ctx.moveTo(fromX, fromY);
+            ctx.lineTo(toX, toY);
+            ctx.lineTo(toX - headlen * Math.cos(angle - Math.PI / 6), toY - headlen * Math.sin(angle - Math.PI / 6));
+            ctx.moveTo(toX, toY);
+            ctx.lineTo(toX - headlen * Math.cos(angle + Math.PI / 6), toY - headlen * Math.sin(angle + Math.PI / 6));
+            ctx.stroke();
+        }
+
+        function addPaintTab() {
+            const newId = paintTabs.length;
+            const container = document.getElementById('paint-canvas-container');
+            
+            const canvas = document.createElement('canvas');
+            canvas.id = `paintCanvas-${newId}`;
+            canvas.width = 800;
+            canvas.height = 600;
+            canvas.style.display = 'none';
+            container.appendChild(canvas);
+            
+            const ctx = canvas.getContext('2d');
+            paintTabs.push({ id: newId, canvas, ctx, history: [] });
+            setupPaintCanvas(canvas, ctx);
+            
+            const tabsContainer = document.getElementById('paint-tabs');
+            const tab = document.createElement('div');
+            tab.className = 'paint-tab';
+            tab.setAttribute('data-tab', newId);
+            tab.innerHTML = `
+                Холст ${newId + 1}
+                <span class="paint-tab-close" onclick="closePaintTab(${newId})">✕</span>
+            `;
+            tab.addEventListener('click', (e) => {
+                if (!e.target.classList.contains('paint-tab-close')) {
+                    switchPaintTab(newId);
+                }
+            });
+            tabsContainer.insertBefore(tab, tabsContainer.lastElementChild);
+            
+            switchPaintTab(newId);
+        }
+
+        function switchPaintTab(id) {
+            activePaintTab = id;
+            document.querySelectorAll('.paint-tab').forEach(tab => {
+                tab.classList.toggle('active', parseInt(tab.getAttribute('data-tab')) === id);
+            });
+            document.querySelectorAll('[id^="paintCanvas-"]').forEach(canvas => {
+                canvas.style.display = 'none';
+            });
+            const activeCanvas = document.getElementById(`paintCanvas-${id}`);
+            if (activeCanvas) activeCanvas.style.display = 'block';
+        }
+
+        function closePaintTab(id) {
+            event.stopPropagation();
+            if (paintTabs.length === 1) {
+                alert('Нельзя закрыть последнюю вкладку');
+                return;
+            }
+            
+            paintTabs = paintTabs.filter(t => t.id !== id);
+            document.querySelector(`[data-tab="${id}"]`).remove();
+            document.getElementById(`paintCanvas-${id}`).remove();
+            
+            if (activePaintTab === id) {
+                switchPaintTab(paintTabs[0].id);
+            }
+        }
+
+        function paintSave() {
+            const tab = paintTabs.find(t => t.id === activePaintTab);
+            if (!tab) return;
+            
+            const data = tab.canvas.toDataURL();
+            const filename = prompt('Имя проекта:', 'project.tks');
+            if (!filename) return;
+            
+            if (!vFS['/'].children.documents.children) {
+                vFS['/'].children.documents.children = {};
+            }
+            vFS['/'].children.documents.children[filename] = {
+                type: 'file',
+                content: data
+            };
+            saveSystemConfig();
+            alert('Проект сохранен!');
+        }
+
+        function paintSaveAsImage() {
+            const tab = paintTabs.find(t => t.id === activePaintTab);
+            if (!tab) return;
+            
+            const link = document.createElement('a');
+            link.download = 'image.png';
+            link.href = tab.canvas.toDataURL();
+            link.click();
+        }
+
+        function paintOpen() {
+            openWindow('explorer');
+            loadExplorerPath('/documents');
+        }
+
+        // ============= ПРОСМОТР ИЗОБРАЖЕНИЙ =============
+        
+        function imageViewerShare() {
+            alert('Функция "Поделиться" будет доступна в следующей версии');
+        }
+
+        function imageViewerOpenInPaint() {
+            openWindow('paint');
+            // TODO: Загрузить изображение в Paint
+        }
+
+        // ============= ZIP МЕНЕДЖЕР =============
+        
+        let currentZipFiles = [];
+
+        function loadZipFile(input) {
+            const file = input.files[0];
+            if (!file) return;
+            
+            // Симуляция загрузки ZIP
+            currentZipFiles = [
+                { name: 'file1.txt', size: '1.2 KB' },
+                { name: 'file2.jpg', size: '245 KB' },
+                { name: 'folder/', size: '-' }
+            ];
+            
+            renderZipContent();
+        }
+
+        function renderZipContent() {
+            const content = document.getElementById('zip-content');
+            if (!content) return;
+            
+            content.innerHTML = '';
+            currentZipFiles.forEach(file => {
+                const item = document.createElement('div');
+                item.className = 'zip-file-item';
+                item.innerHTML = `
+                    <span>${file.name}</span>
+                    <span>${file.size}</span>
+                `;
+                content.appendChild(item);
+            });
+        }
+
+        function zipExtract() {
+            if (currentZipFiles.length === 0) {
+                alert('Сначала откройте ZIP-архив');
+                return;
+            }
+            alert('Файлы извлечены в /documents');
+        }
+
+        function zipAddFile() {
+            alert('Функция добавления файлов будет доступна в следующей версии');
+        }
+
+        // ============= УСТАНОВКА ПРОГРАММ =============
+        
+        function installProgram(programFile) {
+            if (programFile.type !== 'program') return;
+            
+            // Проверить тип программы
+            const content = programFile.content;
+            const isTKSProgram = content.startsWith('<!--');
+            
+            if (isTKSProgram) {
+                // Парсинг TKS программы
+                const lines = content.split('\n');
+                const name = lines[0].replace('<!--', '').replace('-->', '').trim();
+                const version = lines[1].replace('<!--', '').replace('-->', '').trim();
+                const compatibility = lines[2].replace('<!--', '').replace('-->', '').trim();
+                const icon = lines[3].replace('<!--', '').replace('-->', '').trim();
+                const info = lines[4].replace('<!--', '').replace('-->', '').trim();
+                const author = lines[5].replace('<!--', '').replace('-->', '').trim();
+                const date = lines[6].replace('<!--', '').replace('-->', '').trim();
+                
+                const install = confirm(`Установить программу?\n\nНазвание: ${name}\nВерсия: ${version}\nАвтор: ${author}\nДата: ${date}\n\nИнформация: ${info}`);
+                
+                if (install) {
+                    const appId = name.toLowerCase().replace(/\s+/g, '_');
+                    APPS[appId] = {
+                        title: name,
+                        icon: icon.startsWith('http') ? `<img src="${icon}" style="width:100%;height:100%;">` : icon,
+                        removable: true,
+                        content: content
+                    };
+                    saveSystemConfig();
+                    renderDesktop();
+                    renderStartApps();
+                    alert('Программа установлена!');
+                }
+            } else {
+                // Обычный HTML
+                const install = confirm('Установить программу?\n\n(Параметры не указаны)');
+                
+                if (install) {
+                    const name = prompt('Введите название программы:', 'New App');
+                    if (!name) return;
+                    
+                    const appId = name.toLowerCase().replace(/\s+/g, '_');
+                    APPS[appId] = {
+                        title: name,
+                        icon: '📦',
+                        removable: true,
+                        content: content
+                    };
+                    saveSystemConfig();
+                    renderDesktop();
+                    renderStartApps();
+                    alert('Программа установлена!');
+                }
+            }
+        }
+
+        // ============= УТИЛИТЫ =============
+        
+        console.log('%cTKS - Tigran Krapivin System', 'font-size:24px; font-weight:bold; color:#007aff;');
+        console.log('%cVersion ' + TKS_VERSION, 'font-size:14px; color:#666;');
+        console.log('%c© 2026 Tigran Krapivin', 'font-size:12px; color:#999;');
+    </script>
+</body>
+</html>
